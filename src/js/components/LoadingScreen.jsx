@@ -32,26 +32,33 @@ export default function LoadingScreen({ progress = 0, onDone }) {
   return (
     <div
       onTransitionEnd={handleTransitionEnd}
-      className="fixed inset-0 bg-[#111827] flex flex-col items-center justify-center z-9999 transition-opacity duration-500 ease-out"
+      className="fixed inset-0 bg-background text-on-surface flex flex-col items-center justify-center z-9999 transition-opacity duration-300 ease-out"
       style={{ opacity: fading ? 0 : 1, pointerEvents: fading ? 'none' : 'auto' }}
     >
       {/* Logo */}
-      <p className="text-[#f9fafb] text-3xl font-bold tracking-wide mb-10 select-none">
-        Jermin<span className="text-[#9ca3af]">.</span>
+      <p className="text-on-surface text-3xl font-bold tracking-wide mb-10 select-none">
+        Jermin<span className="text-primary">.</span>
       </p>
 
       {/* Progress bar */}
-      <div className="w-56 sm:w-72 h-1 bg-[#374151] rounded-full overflow-hidden mb-4">
+      <div
+        className="w-56 sm:w-72 h-1 bg-surface-container-high rounded-full overflow-hidden mb-4"
+        role="progressbar"
+        aria-label="Loading portfolio"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(progress)}
+      >
         <div
-          className="h-full bg-linear-to-r from-[#6b7280] to-[#f9fafb] rounded-full transition-all duration-300 ease-out"
+          className="h-full bg-primary rounded-full transition-[width] duration-300 ease-out"
           style={{ width: `${progress}%` }}
         />
       </div>
 
       {/* Status */}
       <div className="flex items-center justify-between w-56 sm:w-72">
-        <span className="text-[#6b7280] text-xs">{label}</span>
-        <span className="text-[#9ca3af] text-xs font-mono">{Math.round(progress)}%</span>
+        <span className="text-on-surface-variant text-xs">{label}</span>
+        <span className="text-on-surface-variant text-xs font-mono">{Math.round(progress)}%</span>
       </div>
     </div>
   );
