@@ -252,7 +252,7 @@ export default function Projects() {
                         />
                       </button>
                       <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-2">
-                      <span className="px-3 py-1 text-xs text-white bg-black/55 rounded-full whitespace-nowrap">
+                      <span className="px-3 py-1 text-xs text-on-highlight-container bg-highlight-container rounded-full whitespace-nowrap">
                         {featuredProject.category}
                       </span>
                     </div>

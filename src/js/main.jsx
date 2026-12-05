@@ -8,7 +8,7 @@ import {scrollToPageSection} from '../config/scroll.js';
 import '../index.css';
 
 // Shared components/utilities
-import {AnimatedSection, StaggeredContainer, AppReadyContext, HeroAnimated} from './components/Animated.jsx';
+import {StaggeredContainer, AppReadyContext, HeroAnimated} from './components/Animated.jsx';
 import InteractiveBackground from './components/InteractiveBackground.jsx';
 import {staggerContainer, fadeInUp, fadeInLeft, fadeInRight, staggerItem} from './components/animations.js';
 
@@ -354,7 +354,7 @@ function Hero() {
                             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-on-surface mb-2">Jermin
                                 Odcheo</h1>
                             <div className="h-1 bg-primary-container rounded-full mx-auto lg:mx-0 w-16 my-3"></div>
-                            <p className="text-lg sm:text-xl lg:text-2xl text-on-surface-variant mb-3">Full-Stack Developer</p>
+                            <p className="text-lg sm:text-xl lg:text-2xl text-primary font-medium mb-3">Full-Stack Developer</p>
                             <div
                                 className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 text-on-surface-variant text-xs sm:text-sm">
                                 <div className="flex items-center space-x-1.5">
@@ -397,13 +397,13 @@ function Hero() {
                             <HeroAnimated delay={700}
                                           className="bg-surface-container-low rounded-3xl p-5 border border-outline-variant/60">
                                 <h3 className="text-on-surface font-semibold mb-3 flex items-center text-base">
-                                    <i className="fas fa-trophy mr-2"></i>Key Achievements
+                                    <i className="fas fa-trophy mr-2 text-primary"></i>Key Achievements
                                 </h3>
                                 <StaggeredContainer className="space-y-2">
                                     {ACHIEVEMENTS.map((achievement, i) => (
                                         <div key={i} className="flex items-start space-x-2">
-                                            <i className="fas fa-check-circle text-success mt-0.5 text-xs"></i>
-                                            <span className="text-on-surface-variant text-xs">{achievement}</span>
+                                            <i className="fas fa-check-circle text-highlight mt-0.5 text-xs"></i>
+                                            <span className={`$ ' text-on-surface-variant'} text-xs`}>{achievement}</span>
                                         </div>
                                     ))}
                                 </StaggeredContainer>
@@ -481,7 +481,7 @@ function Hero() {
                         aria-modal="true"
                         aria-labelledby="resume-dialog-title"
                         tabIndex="-1"
-                        className="bg-surface-container-high sm:rounded-3xl w-full max-w-6xl h-[100dvh] sm:h-[95dvh] overflow-hidden border border-outline-variant shadow-xl flex flex-col"
+                        className="bg-surface-container-high sm:rounded-3xl w-full max-w-6xl h-dvh sm:h-[95dvh] overflow-hidden border border-outline-variant shadow-xl flex flex-col"
                     >
                         <div
                             className="p-3 sm:p-4 lg:p-6 border-b border-outline-variant flex justify-between items-center bg-surface-container-high z-10 shrink-0">
@@ -645,7 +645,6 @@ function Contact() {
             if (last && now - parseInt(last) < oneMinute) {
                 const remaining = Math.ceil((oneMinute - (now - parseInt(last))) / 1000);
                 setCooldownTime(remaining);
-                throw new Error(`Please wait ${formatTime(remaining)} before sending another message.`);
             }
 
             const templateParams = {
