@@ -65,7 +65,7 @@ const baseCertificates = [
     file: certIBM,
     icon: 'fas fa-lightbulb',
     tag: 'Data Analytics',
-    colors: ['#6366f1', '#a855f7'],
+    colors: ['var(--md-primary)', 'var(--md-primary-container)'],
     description: 'IBM Data Analytics covering data analysis tools and techniques.',
   },
   {
@@ -75,7 +75,7 @@ const baseCertificates = [
     file: certIntern,
     icon: 'fas fa-school',
     tag: 'Full Stack Developer',
-    colors: ['#44efc7', '#3160bc'],
+    colors: ['var(--md-secondary)', 'var(--md-secondary-container)'],
     description: 'Certificate of completion for the Full Stack Web Developer Internship at Saint Louis University.',
   },
   {
@@ -85,7 +85,7 @@ const baseCertificates = [
     file: certTHM,
     icon: 'fas fa-lock',
     tag: 'Cybersecurity',
-    colors: ['#ef4444', '#ec4899'],
+    colors: ['var(--md-error)', 'var(--md-tertiary)'],
     description: 'TryHackMe certificate for participating in the Hackfinity challenge event.',
   },
   {
@@ -95,7 +95,7 @@ const baseCertificates = [
     file: certHTB,
     icon: 'fas fa-shield-alt',
     tag: 'Cybersecurity',
-    colors: ['#10b981', '#059669'],
+    colors: ['var(--md-success)', 'var(--md-primary)'],
     description: 'HackTheBox certificate for completing the Tales of Eldoria challenge series.',
   },
   {
@@ -105,7 +105,7 @@ const baseCertificates = [
     file: certUdemyAI,
     icon: 'fas fa-brain',
     tag: 'Artificial Intelligence',
-    colors: ['#a855f7', '#6366f1'],
+    colors: ['var(--md-tertiary)', 'var(--md-primary)'],
     description: 'Udemy completion certificate for foundational AI concepts and practical applications.',
   },
   {
@@ -115,7 +115,7 @@ const baseCertificates = [
     file: certUdemyPython,
     icon: 'fab fa-python',
     tag: 'Programming',
-    colors: ['#f59e0b', '#f97316'],
+    colors: ['var(--md-secondary)', 'var(--md-primary)'],
     description: 'Udemy completion certificate covering Python fundamentals and real-world exercises.',
   },
   {
@@ -125,7 +125,7 @@ const baseCertificates = [
     file: certUdemyWeb,
     icon: 'fas fa-code',
     tag: 'Frontend/Backend',
-    colors: ['#3b82f6', '#06b6d4'],
+    colors: ['var(--md-primary)', 'var(--md-secondary)'],
     description: 'Udemy completion certificate for modern frontend and backend web development.',
   },
 ];
@@ -137,28 +137,32 @@ const generatePlaceholder = (title, platform, accentFrom, accentTo) => {
   canvas.height = 400;
   const ctx = canvas.getContext('2d');
 
+  const resolveColor = (color) => {
+    const token = color.match(/^var\((--[^)]+)\)$/);
+    return token ? getComputedStyle(document.documentElement).getPropertyValue(token[1]).trim() : color;
+  };
   const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  bg.addColorStop(0, '#1f2937');
-  bg.addColorStop(1, '#374151');
+  bg.addColorStop(0, resolveColor('var(--md-surface-container-low)'));
+  bg.addColorStop(1, resolveColor('var(--md-surface-container-high)'));
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const accent = ctx.createLinearGradient(0, 0, canvas.width, 0);
-  accent.addColorStop(0, accentFrom);
-  accent.addColorStop(1, accentTo);
+  accent.addColorStop(0, resolveColor(accentFrom));
+  accent.addColorStop(1, resolveColor(accentTo));
   ctx.fillStyle = accent;
   ctx.fillRect(0, 0, canvas.width, 6);
 
-  ctx.fillStyle = '#f9fafb';
+  ctx.fillStyle = resolveColor('var(--md-on-surface)');
   ctx.font = 'bold 32px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(title, canvas.width / 2, 195);
 
   ctx.font = '18px system-ui, sans-serif';
-  ctx.fillStyle = '#9ca3af';
+  ctx.fillStyle = resolveColor('var(--md-on-surface-variant)');
   ctx.fillText(platform, canvas.width / 2, 232);
 
-  ctx.strokeStyle = 'rgba(156,163,175,0.15)';
+  ctx.strokeStyle = resolveColor('var(--md-outline-variant)');
   ctx.lineWidth = 1;
   ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
 
@@ -187,6 +191,49 @@ export default function Certifications() {
   const [previewCert, setPreviewCert] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef(null);
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  const openPreview = (certificate, trigger) => {
+    triggerRef.current = trigger;
+    setPreviewCert(certificate);
+  };
+
+  useEffect(() => {
+    if (!previewCert) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeButton = dialogRef.current?.querySelector('[data-dialog-close]');
+    document.body.style.overflow = 'hidden';
+    closeButton?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setPreviewCert(null);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const controls = dialogRef.current?.querySelectorAll('button:not([disabled]), a[href]');
+      if (!controls?.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus();
+    };
+  }, [previewCert]);
 
   useEffect(() => {
     try {
@@ -255,14 +302,12 @@ export default function Certifications() {
       <Motion.section
           ref={ref}
           id="certifications"
-          className="py-20 sm:py-28 relative"
+          className="py-16 sm:py-20 relative"
           initial="hidden"
           animate={inView ? 'visible' : 'hidden'}
           variants={staggerContainer}
       >
         {/* Divider */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-linear-to-r from-transparent via-[#6b7280]/40 to-transparent" />
-
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
 
           {/* ── Header ── */}
@@ -271,14 +316,11 @@ export default function Certifications() {
               variants={fadeInUp}
           >
             <div>
-              <p className="text-[#6b7280] text-xs tracking-[0.2em] uppercase font-medium mb-1.5">
-                Credentials
-              </p>
-              <h2 className="text-3xl sm:text-4xl font-bold text-[#f9fafb] leading-tight">
+              <h2 className="text-3xl sm:text-4xl font-bold text-on-surface leading-tight">
                 Certifications
               </h2>
             </div>
-            <span className="text-[#FFA500] text-sm font-mono tabular-nums">
+            <span className="text-tertiary text-sm font-mono tabular-nums">
             {String(certificates.length).padStart(2, '0')} Certificates
           </span>
           </Motion.div>
@@ -288,14 +330,16 @@ export default function Certifications() {
 
             {/* Featured card */}
             <Motion.div variants={fadeInUp}>
-              <div
-                  className="relative rounded-2xl overflow-hidden cursor-pointer group border border-[#374151]/50 hover:border-[#4b5563] transition-colors duration-300 bg-[#0d1117]"
+              <button
+                  type="button"
+                  aria-label={`Preview ${active?.platform}: ${active?.title}`}
+                  className="relative block w-full text-left rounded-3xl overflow-hidden group border border-outline-variant/50 hover:border-outline transition-colors duration-300 bg-surface-container-low"
                   style={{ aspectRatio: '16 / 9' }}
-                  onClick={() => setPreviewCert(active)}
+                  onClick={(event) => openPreview(active, event.currentTarget)}
               >
                 <div
                     className="absolute inset-0 opacity-60"
-                    style={{ background: `linear-gradient(135deg, ${active?.colors?.[0] || '#1f2937'}22, ${active?.colors?.[1] || '#374151'}22)` }}
+                    style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${active?.colors?.[0]} 12%, transparent), color-mix(in srgb, ${active?.colors?.[1]} 12%, transparent))` }}
                 />
                 <img
                     src={active?.preview}
@@ -313,38 +357,31 @@ export default function Certifications() {
                 <div className="absolute bottom-0 left-0 right-0 z-30 p-5 sm:p-6 flex items-end justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 mb-2">
-                      <div
-                          className="w-5 h-5 rounded flex items-center justify-center shrink-0"
-                          style={{ background: `linear-gradient(135deg, ${active?.colors[0]}, ${active?.colors[1]})` }}
-                      >
-                        <i className={`${active?.icon} text-white text-[9px]`} />
-                      </div>
-                      <span className="text-[#9ca3af] text-xs font-medium tracking-wide">
+                      <i className={`${active?.icon} text-white text-xs`} aria-hidden="true" />
+                      <span className="text-white text-sm font-medium">
                       {active?.platform}
                     </span>
                     </div>
                     <h3
-                        className="text-[#f9fafb] text-lg sm:text-xl font-bold leading-snug max-w-sm"
+                        className="text-white text-lg sm:text-xl font-bold leading-snug max-w-sm"
                         style={{ textShadow: '0 2px 8px rgba(0, 0, 0, 0.7)' }}
                     >
                       {active?.title}
                     </h3>
-                    <p className="text-[#9ca3af] text-xs sm:text-sm mt-1.5 max-w-xs leading-relaxed line-clamp-2 hidden sm:block">
+                    <p className="text-white/85 text-xs sm:text-sm mt-1.5 max-w-xs leading-relaxed line-clamp-2 hidden sm:block">
                       {active?.description}
                     </p>
                   </div>
-                  <div className="shrink-0 w-9 h-9 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <i className="fas fa-expand-alt text-white text-xs" />
-                  </div>
+                  <span className="shrink-0 text-white text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-300">Open preview</span>
                 </div>
-              </div>
+              </button>
 
               {/* Tags */}
               <div className="flex flex-wrap gap-2 mt-3.5">
                 {activeTags && activeTags.length > 0 && activeTags.map((t) => (
                     <span
                         key={t}
-                        className="px-2.5 py-1 bg-[#1f2937]/70 text-[#d1d5db] text-xs rounded-full border border-[#374151]/60"
+                        className="px-2.5 py-1 bg-surface-container-low/70 text-on-surface text-xs rounded-full border border-outline-variant/60"
                     >
                   {t}
                 </span>
@@ -357,27 +394,28 @@ export default function Certifications() {
                 ref={listRef}
                 variants={fadeInUp}
                 className="flex flex-col gap-2 overflow-y-auto max-h-95 lg:max-h-none pr-0.5"
-                style={{ scrollbarWidth: 'thin', scrollbarColor: '#374151 transparent' }}
+                style={{ scrollbarWidth: 'thin', scrollbarColor: 'var(--md-outline-variant) transparent' }}
             >
               {
                 certificates.map((cert, i) => {
                 const isActive = i === activeIndex;
                 const buttonClass = [
-                  'w-full text-left rounded-xl border flex items-center gap-3 p-2.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4b5563]',
+                  'w-full text-left rounded-2xl border flex items-center gap-3 p-3 transition-colors focus-visible:ring-2 focus-visible:ring-primary',
                   isActive
-                      ? 'bg-[#1f2937]/90 border-[#4b5563]'
-                      : 'bg-transparent border-[#374151]/30 hover:bg-[#1f2937]/50 hover:border-[#374151]/70',
+                      ? 'bg-primary-container border-primary text-on-primary-container'
+                      : 'bg-transparent border-outline-variant/50 text-on-surface hover:bg-surface-container-low',
                 ].join(' ');
-                const titleClass = ['text-sm font-semibold leading-tight truncate', isActive ? 'text-[#f9fafb]' : 'text-[#d1d5db]'].join(' ');
-                const indexClass = ['text-xs tabular-nums font-mono shrink-0', isActive ? 'text-[#9ca3af]' : 'text-[#374151]'].join(' ');
+                const titleClass = 'text-sm font-semibold leading-tight truncate';
+                const indexClass = 'text-xs tabular-nums font-mono shrink-0 text-on-surface-variant';
                 return (
                     <button
                         key={cert.id}
                         data-active={isActive}
+                        aria-pressed={isActive}
                         onClick={(e) => selectCertificate(i, e.currentTarget)}
                         className={buttonClass}
                     >
-                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-[#374151]/30">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-surface-container">
                         <img
                             src={cert.preview}
                             alt=""
@@ -389,7 +427,7 @@ export default function Certifications() {
                         <p className={titleClass}>
                           {cert.title}
                         </p>
-                        <p className="text-[#6b7280] text-xs mt-0.5 truncate">{cert.platform}</p>
+                        <p className="text-on-surface-variant text-xs mt-0.5 truncate">{cert.platform}</p>
                       </div>
                       <span className={indexClass}>
                     {String(i + 1).padStart(2, '0')}
@@ -405,18 +443,20 @@ export default function Certifications() {
           <div className="flex items-center justify-center gap-2 mt-5 lg:hidden">
             {certificates.map((_, i) => {
               const dotClass = [
-                'rounded-full transition-all duration-200',
+                'min-w-11 min-h-11 flex items-center justify-center rounded-full transition-colors',
                 i === activeIndex
-                    ? 'w-5 h-1.5 bg-[#9ca3af]'
-                    : 'w-1.5 h-1.5 bg-[#374151] hover:bg-[#6b7280]',
+                ? 'bg-primary-container text-on-primary-container'
+                : 'bg-transparent hover:bg-surface-container text-on-surface-variant',
               ].join(' ');
               return (
                   <button
                       key={i}
+                      type="button"
+                      aria-pressed={i === activeIndex}
                       onClick={() => selectCertificate(i)}
                       aria-label={`Certificate ${i + 1}`}
                       className={dotClass}
-                  />
+                  ><span aria-hidden="true" className={`block rounded-full ${i === activeIndex ? 'w-5 h-1.5 bg-primary' : 'w-1.5 h-1.5 bg-outline'}`} /></button>
               );
             })}
           </div>
@@ -427,44 +467,49 @@ export default function Certifications() {
         <AnimatePresence>
           {Boolean(previewCert) && (
               <Motion.div
-                  className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-60 p-3 sm:p-6"
+                  className="fixed inset-0 bg-black/55 flex items-center justify-center z-60 p-3 sm:p-6"
                   variants={backdropVariants}
                   initial="hidden"
                   animate="visible"
                   exit="exit"
-                  onClick={() => setPreviewCert(null)}
+                  onClick={(event) => {
+                    if (event.target === event.currentTarget) setPreviewCert(null);
+                  }}
               >
                 <Motion.div
-                    className="bg-[#111827] border border-[#374151] rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl"
+                    ref={dialogRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="certificate-dialog-title"
+                    tabIndex={-1}
+                    className="bg-surface-container-high border border-outline-variant rounded-3xl w-full max-w-3xl overflow-hidden shadow-xl"
                     variants={modalVariants}
                     initial="hidden"
                     animate="visible"
                     exit="exit"
                     onClick={(e) => e.stopPropagation()}
                 >
-                  <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#1f2937]">
+                  <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-outline-variant">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div
-                          className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
-                          style={{ background: `linear-gradient(135deg, ${previewCert.colors[0]}, ${previewCert.colors[1]})` }}
-                      >
-                        <i className={`${previewCert.icon} text-white text-[11px]`} />
+                      <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                        <i className={`${previewCert.icon} text-[11px]`} aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-[#f9fafb] font-semibold text-sm leading-tight truncate">{previewCert.title}</p>
-                        <p className="text-[#6b7280] text-xs">{previewCert.platform}</p>
+                        <p id="certificate-dialog-title" className="text-on-surface font-semibold text-sm leading-tight truncate">{previewCert.title}</p>
+                        <p className="text-on-surface-variant text-xs">{previewCert.platform}</p>
                       </div>
                     </div>
                     <button
                         onClick={() => setPreviewCert(null)}
-                        className="ml-3 shrink-0 w-8 h-8 rounded-lg bg-[#1f2937] hover:bg-[#374151] flex items-center justify-center text-[#6b7280] hover:text-[#f9fafb] transition-colors"
+                        data-dialog-close
+                        className="ml-3 shrink-0 w-11 h-11 rounded-full bg-surface-container-low hover:bg-surface-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors"
                         aria-label="Close preview"
                     >
                       <i className="fas fa-times text-xs" />
                     </button>
                   </div>
 
-                  <div className="bg-[#0d1117] flex items-center justify-center p-3 sm:p-4 overflow-auto">
+                  <div className="bg-surface flex items-center justify-center p-3 sm:p-4 overflow-auto">
                     <img
                         src={previewCert.full || previewCert.preview}
                         alt={`${previewCert.platform} – ${previewCert.title}`}
@@ -473,11 +518,11 @@ export default function Certifications() {
                     />
                   </div>
 
-                  <div className="px-4 sm:px-5 py-3 border-t border-[#1f2937] flex items-center gap-2 flex-wrap">
+                  <div className="px-4 sm:px-5 py-3 border-t border-outline-variant flex items-center gap-2 flex-wrap">
                     {previewTags && previewTags.length > 0 && previewTags.map((t) => (
                         <span
                             key={t}
-                            className="px-2 py-0.5 bg-[#1f2937] text-[#9ca3af] text-xs rounded-full border border-[#374151]/50"
+                            className="px-2 py-0.5 bg-surface-container-low text-on-surface-variant text-xs rounded-full border border-outline-variant/50"
                         >
                     {t}
                   </span>

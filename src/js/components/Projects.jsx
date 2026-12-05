@@ -24,6 +24,8 @@ export default function Projects() {
   // Zoom state for the modal
   const [zoomScale, setZoomScale] = useState(1);
   const viewerRef = useRef(null);
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
 
   const MIN_SCALE = 1;
   const MAX_SCALE = 4;
@@ -46,7 +48,8 @@ export default function Projects() {
   }, [resetZoom]);
 
   const openModal = useCallback(
-    (imageSrc) => {
+    (imageSrc, trigger) => {
+      triggerRef.current = trigger;
       setZoomedImage(imageSrc);
       setZoomScale(1);
     },
@@ -59,19 +62,37 @@ export default function Projects() {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    dialogRef.current?.querySelector('[data-dialog-close]')?.focus();
 
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+      const controls = dialogRef.current?.querySelectorAll('button:not([disabled]), a[href]');
+      if (!controls?.length) return;
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
+      triggerRef.current?.focus();
     };
   }, [zoomedImage, closeModal]);
 
-  const zoomImage = (imageSrc) => openModal(imageSrc);
+  const zoomImage = (imageSrc, trigger) => openModal(imageSrc, trigger);
 
   const applyZoom = useCallback(
     (nextScale) => {
@@ -197,14 +218,11 @@ export default function Projects() {
             variants={fadeInUp}
           >
           <div>
-            <p className="text-[#6b7280] text-xs tracking-[0.2em] uppercase font-medium mb-1.5">
-              Selected Work
-            </p>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#f9fafb] mt-3"> Featured Projects</h2>
-            <p className="mt-4 text-sm sm:text-base text-[#9ca3af] max-w-2xl mx-auto">
-              Immersive, high-impact builds shaped by research, intelligent automation, and design-driven engineering. </p>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-on-surface">Selected projects</h2>
+            <p className="mt-4 text-sm sm:text-base text-on-surface-variant max-w-2xl mx-auto">
+              Work across student support, inventory management, data analysis, and web apps.</p>
           </div>
-            <span className="text-[#FFA500] text-sm font-mono tabular-nums">
+            <span className="text-tertiary text-sm font-mono tabular-nums">
             {String(projects.length).padStart(2, '0')} Projects
           </span>
           </Motion.div>
@@ -215,25 +233,26 @@ export default function Projects() {
           <div className="grid gap-6">
             {featuredProject && (
               <Motion.article
-                className="group relative overflow-hidden rounded-2xl bg-white/5 backdrop-blur-xl shadow-[0_30px_90px_-40px_rgba(15,23,42,0.9)]"
+                className="group relative overflow-hidden rounded-3xl bg-surface-container-low border border-outline-variant/50 shadow-sm"
                 variants={fadeInUp}
-                whileHover={{ y: -6 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 20 }}
               >
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="absolute inset-0 bg-linear-to-br from-[#3b82f6]/10 via-transparent to-[#22d3ee]/10" />
-                </div>
                 <div className="relative">
                   <div className="relative h-52 sm:h-60 overflow-hidden">
-                    <img
-                      src={featuredProject.image}
-                      alt={featuredProject.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                      onClick={() => zoomImage(featuredProject.image)}
-                    />
-                    <div className="absolute top-4 left-4 flex items-center gap-2">
-                      <span className="px-3 py-1 text-[10px] text-white/80 bg-black/40 rounded-full border border-white/10 whitespace-nowrap">
+                      <button
+                        type="button"
+                        aria-label={`View ${featuredProject.title} screenshot`}
+                        onClick={(event) => zoomImage(featuredProject.image, event.currentTarget)}
+                        className="block h-full w-full cursor-zoom-in"
+                      >
+                        <img
+                          src={featuredProject.image}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </button>
+                      <div className="pointer-events-none absolute top-4 left-4 flex items-center gap-2">
+                      <span className="px-3 py-1 text-xs text-on-highlight-container bg-highlight-container rounded-full whitespace-nowrap">
                         {featuredProject.category}
                       </span>
                     </div>
@@ -242,10 +261,10 @@ export default function Projects() {
                   <div className="p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="text-2xl sm:text-3xl font-semibold text-white">
+                        <h3 className="text-2xl sm:text-3xl font-semibold text-on-surface">
                           {featuredProject.title}
                         </h3>
-                        <p className="text-sm sm:text-base text-[#9ca3af] mt-2">
+                        <p className="text-sm sm:text-base text-on-surface-variant mt-2">
                           {featuredProject.description}
                         </p>
                       </div>
@@ -255,7 +274,7 @@ export default function Projects() {
                       {featuredProject.technologies.map((tech) => (
                         <span
                           key={tech}
-                          className="px-3 py-1 text-xs rounded-full bg-white/10 text-white/90 border border-white/10"
+                          className="px-3 py-1 text-xs rounded-full bg-secondary-container text-on-surface"
                         >
                           {tech}
                         </span>
@@ -267,7 +286,7 @@ export default function Projects() {
                         href={featuredProject.github}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-white text-sm border border-white/20 hover:bg-white/20 transition"
+                        className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-secondary-container text-on-surface text-sm hover:bg-surface-variant transition-colors"
                       >
                         <i className="fab fa-github"></i>
                         Repository
@@ -277,7 +296,7 @@ export default function Projects() {
                           href={featuredProject.liveDemo}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#3b82f6]/30 text-white text-sm border border-[#60a5fa]/50 hover:bg-[#3b82f6]/50 transition"
+                          className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary text-sm hover:opacity-90 transition-opacity"
                         >
                           <i className="fas fa-external-link-alt text-xs"></i>
                           Live Demo
@@ -291,27 +310,28 @@ export default function Projects() {
 
             {secondaryProject && (
               <Motion.article
-                className="group relative overflow-hidden rounded-2xl bg-white/5 backdrop-blur-xl"
+                className="group relative overflow-hidden rounded-3xl bg-surface-container-low border border-outline-variant/50 shadow-sm"
                 variants={fadeInUp}
-                whileHover={{ y: -6 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 20 }}
               >
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="absolute -inset-px bg-linear-to-r from-[#3b82f6]/40 via-transparent to-[#22d3ee]/40 rounded-2xl" />
-                </div>
                 <div className="relative p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <div className="relative h-28 w-32 shrink-0 overflow-hidden rounded-xl border border-white/10">
+                    <div className="relative h-28 w-32 shrink-0 overflow-hidden rounded-2xl border border-outline-variant/60">
                       {secondaryProject.image ? (
-                        <img
-                          src={secondaryProject.image}
-                          alt={secondaryProject.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110 cursor-pointer"
-                          onClick={() => zoomImage(secondaryProject.image)}
-                        />
+                        <button
+                          type="button"
+                          aria-label={`View ${secondaryProject.title} screenshot`}
+                          onClick={(event) => zoomImage(secondaryProject.image, event.currentTarget)}
+                          className="block h-full w-full cursor-zoom-in"
+                        >
+                          <img
+                            src={secondaryProject.image}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
                       ) : (
-                        <div className="h-full w-full bg-linear-to-br from-[#1f2937] to-[#374151] flex items-center justify-center text-white/60 text-xs">
+                        <div className="h-full w-full bg-surface-container flex items-center justify-center text-on-surface-variant text-xs">
                           No preview
                         </div>
                       )}
@@ -319,14 +339,14 @@ export default function Projects() {
 
                     <div className="flex-1">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-xl sm:text-2xl font-semibold text-white">
+                        <h3 className="text-xl sm:text-2xl font-semibold text-on-surface">
                           {secondaryProject.title}
                         </h3>
-                        <span className="text-[10px] text-white/60 bg-white/10 px-2 py-1 rounded-full shrink-0 whitespace-nowrap">
+                        <span className="text-xs text-on-surface-variant bg-surface-variant px-3 py-1 rounded-full shrink-0 whitespace-nowrap">
                           {secondaryProject.category}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm text-[#9ca3af]">
+                      <p className="mt-2 text-sm text-on-surface-variant">
                         {secondaryProject.description}
                       </p>
                     </div>
@@ -336,7 +356,7 @@ export default function Projects() {
                     {secondaryProject.technologies.map((tech) => (
                       <span
                         key={tech}
-                        className="px-2.5 py-1 text-[11px] rounded-full bg-white/10 text-white/80 border border-white/10"
+                        className="px-3 py-1 text-xs rounded-full bg-secondary-container text-on-surface"
                       >
                         {tech}
                       </span>
@@ -348,7 +368,7 @@ export default function Projects() {
                       href={secondaryProject.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs border border-white/20 hover:bg-white/20 transition"
+                      className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-secondary-container text-on-surface text-sm hover:bg-surface-variant transition-colors"
                     >
                       <i className="fab fa-github"></i>
                       Repo
@@ -358,7 +378,7 @@ export default function Projects() {
                         href={secondaryProject.liveDemo}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#3b82f6]/30 text-white text-xs border border-[#60a5fa]/50 hover:bg-[#3b82f6]/50 transition"
+                        className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary text-sm hover:opacity-90 transition-opacity"
                       >
                         <i className="fas fa-external-link-alt text-[10px]"></i>
                         Live
@@ -374,44 +394,45 @@ export default function Projects() {
             {moreProjects.map((project, index) => (
               <Motion.article
                 key={project.id}
-                className="group relative overflow-hidden rounded-2xl bg-white/5 backdrop-blur-xl"
+                className="group relative overflow-hidden rounded-3xl bg-surface-container-low border border-outline-variant/50 shadow-sm"
                 variants={fadeInUp}
                 custom={index}
-                whileHover={{ y: -6 }}
-                transition={{ type: 'spring', stiffness: 220, damping: 18 }}
               >
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <div className="absolute -inset-px bg-linear-to-r from-[#3b82f6]/40 via-transparent to-[#22d3ee]/40 rounded-2xl" />
-                </div>
                 <div className="relative p-5 sm:p-6">
                   <div className="flex items-start gap-4">
-                    <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-xl border border-white/10">
+                    <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-2xl border border-outline-variant/60">
                       {project.image ? (
-                        <img
-                          src={project.image}
-                          alt={project.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110 cursor-pointer"
-                          onClick={() => zoomImage(project.image)}
-                        />
+                        <button
+                          type="button"
+                          aria-label={`View ${project.title} screenshot`}
+                          onClick={(event) => zoomImage(project.image, event.currentTarget)}
+                          className="block h-full w-full cursor-zoom-in"
+                        >
+                          <img
+                            src={project.image}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
                       ) : (
-                        <div className="h-full w-full bg-linear-to-br from-[#1f2937] to-[#374151] flex items-center justify-center text-white/60 text-xs">
+                        <div className="h-full w-full bg-surface-container flex items-center justify-center text-on-surface-variant text-xs">
                           No preview
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <div className="pointer-events-none absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
 
                     <div className="flex-1">
                       <div className="flex items-center justify-between gap-3">
-                        <h3 className="text-lg sm:text-xl font-semibold text-white">
+                        <h3 className="text-lg sm:text-xl font-semibold text-on-surface">
                           {project.title}
                         </h3>
-                        <span className="text-[10px] text-white/60 bg-white/10 px-2 py-1 rounded-full shrink-0 whitespace-nowrap">
+                        <span className="text-xs text-on-surface-variant bg-surface-variant px-3 py-1 rounded-full shrink-0 whitespace-nowrap">
                           {project.category}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm text-[#9ca3af]">
+                      <p className="mt-2 text-sm text-on-surface-variant">
                         {project.description}
                       </p>
                     </div>
@@ -421,7 +442,7 @@ export default function Projects() {
                     {project.technologies.map((tech) => (
                       <span
                         key={tech}
-                        className="px-2.5 py-1 text-[11px] rounded-full bg-white/10 text-white/80 border border-white/10"
+                        className="px-3 py-1 text-xs rounded-full bg-secondary-container text-on-surface"
                       >
                         {tech}
                       </span>
@@ -433,7 +454,7 @@ export default function Projects() {
                       href={project.github}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-white text-xs border border-white/20 hover:bg-white/20 transition"
+                      className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-secondary-container text-on-surface text-sm hover:bg-surface-variant transition-colors"
                     >
                       <i className="fab fa-github"></i>
                       Repo
@@ -443,7 +464,7 @@ export default function Projects() {
                         href={project.liveDemo}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#3b82f6]/30 text-white text-xs border border-[#60a5fa]/50 hover:bg-[#3b82f6]/50 transition"
+                        className="inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary text-sm hover:opacity-90 transition-opacity"
                       >
                         <i className="fas fa-external-link-alt text-[10px]"></i>
                         Live
@@ -460,25 +481,27 @@ export default function Projects() {
       {/* Full-Screen Zoom Modal (zoom + pan) - 16:9 Aspect Ratio Container */}
       {Boolean(zoomedImage) && (
         <div
-          className="fixed inset-0 bg-black/95 flex items-center justify-center z-50 p-2 sm:p-4"
+          className="fixed inset-0 bg-black/55 flex items-center justify-center z-50 p-2 sm:p-4"
           onClick={closeModal}
           role="dialog"
           aria-modal="true"
           aria-label="Image viewer"
         >
           <div
+            ref={dialogRef}
+            tabIndex={-1}
             className="relative w-full max-w-7xl"
             onClick={(e) => e.stopPropagation()}
             style={{ maxHeight: '90vh' }}
           >
             {/* Toolbar */}
-            <div className="mb-2 sm:mb-3 flex items-center justify-between gap-2 bg-black/70 rounded-lg p-2 sm:p-3 flex-wrap">
+            <div className="mb-2 sm:mb-3 flex items-center justify-between gap-2 bg-surface-container-high rounded-3xl p-2 sm:p-3 flex-wrap">
               <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => applyZoom(zoomScale - ZOOM_STEP)}
                   disabled={zoomScale <= MIN_SCALE}
-                  className="text-white bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-white/20 transition-colors font-medium text-sm sm:text-base"
+                  className="min-h-11 min-w-11 text-on-surface bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed rounded-full px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-surface-variant transition-colors font-medium text-sm sm:text-base"
                   aria-label="Zoom out"
                   title="Zoom out"
                 >
@@ -488,7 +511,7 @@ export default function Projects() {
                   type="button"
                   onClick={() => applyZoom(zoomScale + ZOOM_STEP)}
                   disabled={zoomScale >= MAX_SCALE}
-                  className="text-white bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-white/20 transition-colors font-medium text-sm sm:text-base"
+                  className="min-h-11 min-w-11 text-on-surface bg-surface-container disabled:opacity-40 disabled:cursor-not-allowed rounded-full px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-surface-variant transition-colors font-medium text-sm sm:text-base"
                   aria-label="Zoom in"
                   title="Zoom in"
                 >
@@ -497,14 +520,14 @@ export default function Projects() {
                 <button
                   type="button"
                   onClick={resetZoom}
-                  className="text-white bg-white/10 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-white/20 transition-colors font-medium text-sm sm:text-base"
+                  className="min-h-11 text-on-surface bg-surface-container rounded-full px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-surface-variant transition-colors font-medium text-sm sm:text-base"
                   aria-label="Reset zoom"
                   title="Reset zoom and position"
                 >
                   <i className="fas fa-undo-alt mr-1"></i>
                   <span className="hidden xs:inline">Reset</span>
                 </button>
-                <div className="text-white/90 text-xs sm:text-sm bg-white/10 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 select-none font-mono">
+                <div className="text-on-surface text-xs sm:text-sm bg-surface-container rounded-full px-3 sm:px-4 py-1.5 sm:py-2 select-none font-mono">
                   {Math.round(zoomScale * 100)}%
                 </div>
               </div>
@@ -512,7 +535,8 @@ export default function Projects() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="text-white bg-red-600/80 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-red-600 transition-colors font-medium text-sm sm:text-base"
+                data-dialog-close
+                className="min-h-11 text-error bg-error/10 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 hover:bg-error/20 transition-colors font-medium text-sm sm:text-base"
                 aria-label="Close"
                 title="Close (ESC)"
               >
@@ -523,7 +547,7 @@ export default function Projects() {
 
             {/* 16:9 Aspect Ratio Container */}
             <div
-              className="relative w-full bg-[#1a1a1a] rounded-lg overflow-hidden shadow-2xl"
+              className="relative w-full bg-surface rounded-3xl overflow-hidden shadow-xl"
               style={{
                 aspectRatio: '16 / 9',
                 maxHeight: 'calc(90vh - 60px)',
@@ -562,7 +586,7 @@ export default function Projects() {
               {/* Helper text overlay */}
               {zoomScale === 1 && (
                 <div className="absolute bottom-4 left-0 right-0 text-center pointer-events-none">
-                  <div className="inline-block bg-black/70 text-white/80 text-xs px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-sm">
+                  <div className="inline-block bg-surface-container-high text-on-surface-variant text-xs px-3 py-1.5 sm:px-4 sm:py-2 rounded-full">
                     <i className="fas fa-info-circle mr-1 sm:mr-2"></i>
                     <span className="hidden sm:inline">Use zoom buttons or Ctrl+Wheel to zoom • Scroll to navigate • Click outside or ESC to close</span>
                     <span className="sm:hidden">Zoom buttons or Ctrl+Wheel • ESC to close</span>
