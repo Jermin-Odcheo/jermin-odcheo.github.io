@@ -31,3 +31,13 @@ src/output.css
 
 # Profile image - keep original HD file secure
 src/assets/profile/profile.png
+/.env.example
+/src/js/components/chatbot/ChatInput.jsx
+/src/js/components/chatbot/ChatMessage.jsx
+/src/js/services/chatService.js
+/src/js/components/chatbot/ChatWindow.jsx
+/src/assets/certificates/mongodb_python_developer_certificate.pdf
+/src/js/components/chatbot/PortfolioChatWidget.jsx
+/src/data/portfolioKnowledge.js
+/src/js/components/chatbot/SuggestedQuestions.jsx
+/src/js/components/chatbot/TypingIndicator.jsx

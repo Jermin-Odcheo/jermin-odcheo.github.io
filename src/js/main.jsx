@@ -18,6 +18,7 @@ const Projects = React.lazy(() => import('./components/Projects.jsx'));
 const Certifications = React.lazy(() => import('./components/Certifications.jsx'));
 
 // Assets
+import profileImage from '../assets/profile/profile.png';
 import resumePdf from '../assets/resume/odcheo_resume.pdf';
 
 const NAV_SECTIONS = ['experience', 'projects', 'certifications', 'contact'];
@@ -261,6 +262,7 @@ function Hero() {
     const [showResume, setShowResume] = useState(false);
     const [pdfLoadError, setPdfLoadError] = useState(false);
     const [isPdfLoading, setIsPdfLoading] = useState(true);
+    const [profileImageError, setProfileImageError] = useState(false);
     const resumeDialogRef = useRef(null);
     const resumeTriggerRef = useRef(null);
 
@@ -318,8 +320,17 @@ function Hero() {
                     <HeroAnimated animation="fadeInLeft" className="text-center lg:text-left space-y-5 sm:space-y-6">
                         <HeroAnimated animation="scaleIn" delay={400}
                                       className="flex flex-col sm:flex-row flex-wrap justify-center lg:justify-start items-center gap-4">
-                            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 text-3xl font-semibold tracking-wide">
-                                <span aria-label="Jermin Odcheo">JO</span>
+                                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 text-3xl font-semibold tracking-wide">
+                                {profileImageError ? (
+                                    <span aria-label="Jermin Odcheo">JO</span>
+                                ) : (
+                                    <img
+                                        src={profileImage}
+                                        alt="Jermin Odcheo"
+                                        className="w-full h-full object-cover"
+                                        onError={() => setProfileImageError(true)}
+                                    />
+                                )}
                             </div>
 
                             <div className="flex flex-col items-center lg:items-start gap-3">
